@@ -2,6 +2,16 @@
 
 Go utilities to help debug HTTP requests.
 
+## Requirements
+
+* Go 1.26 or newer.
+
+## Installation
+
+```bash
+$ go get github.com/gmlewis/go-httpdebug@latest
+```
+
 ## Rationale
 
 While maintaining the [github.com/google/go-github](https://github.com/google/go-github)

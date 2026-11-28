@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/ioutil"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -280,9 +280,7 @@ func TestDumpRequestAsCurl(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			for k, v := range tt.header {
-				tt.req.Header[k] = v
-			}
+			maps.Copy(tt.req.Header, tt.header)
 			ct := New()
 			ct.RedactEntireJWT = tt.redactEntireJWT
 
@@ -300,7 +298,7 @@ func TestDumpRequestAsCurl(t *testing.T) {
 
 func TestDumpRequestAsCurl_BadBody(t *testing.T) {
 	req, _ := http.NewRequest("GET", "/foo", strings.NewReader("yo"))
-	req.Body = ioutil.NopCloser(iotest.ErrReader(errors.New("custom error")))
+	req.Body = io.NopCloser(iotest.ErrReader(errors.New("custom error")))
 
 	ct := New()
 	if _, err := ct.dumpRequestAsCurl(req); err == nil {
@@ -338,7 +336,9 @@ func TestBareDo_GoodDebugRequestString(t *testing.T) {
 
 	mux.HandleFunc("/test-url", func(w http.ResponseWriter, r *http.Request) {
 		testMethod(t, r, "GET")
-		fmt.Fprint(w, expectedBody)
+		if _, err := fmt.Fprint(w, expectedBody); err != nil {
+			t.Errorf("fmt.Fprint: %v", err)
+		}
 	})
 
 	ct := New()
@@ -354,9 +354,9 @@ func TestBareDo_GoodDebugRequestString(t *testing.T) {
 		t.Fatalf("client.Do = %v, want nil", err)
 	}
 
-	got, err := ioutil.ReadAll(resp.Body)
+	got, err := io.ReadAll(resp.Body)
 	if err != nil {
-		t.Fatalf("ioutil.ReadAll returned error: %v", err)
+		t.Fatalf("io.ReadAll returned error: %v", err)
 	}
 	if string(got) != expectedBody {
 		t.Fatalf("Expected %q, got %q", expectedBody, string(got))
@@ -374,7 +374,9 @@ func TestBareDo_GoodDebugRequestStringButBodyError(t *testing.T) {
 
 	mux.HandleFunc("/test-url", func(w http.ResponseWriter, r *http.Request) {
 		testMethod(t, r, "GET")
-		fmt.Fprint(w, expectedBody)
+		if _, err := fmt.Fprint(w, expectedBody); err != nil {
+			t.Errorf("fmt.Fprint: %v", err)
+		}
 	})
 
 	ct := New()
@@ -385,7 +387,7 @@ func TestBareDo_GoodDebugRequestStringButBodyError(t *testing.T) {
 		t.Fatalf("http.NewRequest returned error: %v", err)
 	}
 	want := "custom error"
-	req.Body = ioutil.NopCloser(iotest.ErrReader(errors.New(want)))
+	req.Body = io.NopCloser(iotest.ErrReader(errors.New(want)))
 
 	if _, err = client.Do(req); err == nil {
 		t.Fatal("client.Do expected error but got nil")
@@ -405,7 +407,9 @@ func TestBareDo_GoodDebugRequestWithCustomTransport(t *testing.T) {
 
 	mux.HandleFunc("/test-url", func(w http.ResponseWriter, r *http.Request) {
 		testMethod(t, r, "GET")
-		fmt.Fprint(w, expectedBody)
+		if _, err := fmt.Fprint(w, expectedBody); err != nil {
+			t.Errorf("fmt.Fprint: %v", err)
+		}
 	})
 
 	ct := New()
@@ -421,7 +425,7 @@ func TestBareDo_GoodDebugRequestWithCustomTransport(t *testing.T) {
 	}
 
 	var curlCmd string
-	logger = func(v ...interface{}) {
+	logger = func(v ...any) {
 		if s, ok := v[0].(string); ok {
 			curlCmd = s
 		}
@@ -432,9 +436,9 @@ func TestBareDo_GoodDebugRequestWithCustomTransport(t *testing.T) {
 		t.Fatalf("client.Do = %v, want nil", err)
 	}
 
-	got, err := ioutil.ReadAll(resp.Body)
+	got, err := io.ReadAll(resp.Body)
 	if err != nil {
-		t.Fatalf("ioutil.ReadAll returned error: %v", err)
+		t.Fatalf("io.ReadAll returned error: %v", err)
 	}
 	if string(got) != expectedBody {
 		t.Fatalf("Expected %q, got %q", expectedBody, string(got))

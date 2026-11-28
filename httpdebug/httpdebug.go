@@ -23,7 +23,7 @@ package httpdebug
 import (
 	"bytes"
 	"fmt"
-	"io/ioutil"
+	"io"
 	"log"
 	"net/http"
 	"net/url"
@@ -196,14 +196,14 @@ func (t *CurlTransport) dumpRequestAsCurl(req *http.Request) (string, error) {
 	lines = append(lines, headers...)
 
 	if req.Body != nil {
-		buf, err := ioutil.ReadAll(req.Body)
+		buf, err := io.ReadAll(req.Body)
 		if err != nil {
 			return "", err
 		}
 		if len(buf) > 0 {
 			lines = append(lines, fmt.Sprintf("-d '%v'", escapeSingleQuote(string(buf))))
 		}
-		req.Body = ioutil.NopCloser(bytes.NewBuffer(buf))
+		req.Body = io.NopCloser(bytes.NewReader(buf))
 	}
 
 	return strings.Join(lines, " \\\n  "), nil
